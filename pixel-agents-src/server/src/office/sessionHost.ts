@@ -68,10 +68,15 @@ export function openInClaudeApp(sessionId: string): boolean {
   return true;
 }
 
-/** Conversación de un Directorio: la del agente vivo (con terminal antes que observado) o la recordada. */
+/**
+ * Conversación de un Directorio: la de su terminal, si no la recordada y, a falta de ambas, la observada.
+ * La recordada va ANTES que las observadas: una bifurcación (fork) de la app de Claude vive en la misma
+ * carpeta y lleva el mismo nombre de Directorio, y abrir o responder desde la pantalla caía en ella.
+ */
 export function sessionIdFor(store: AgentStateStore, name: string): string | null {
-  const live = [...store.values()].filter((a) => a.directoryName === name).sort((a, b) => Number(a.isExternal) - Number(b.isExternal) || a.id - b.id)[0];
-  return live?.sessionId ?? readRememberedSessions()[name] ?? null;
+  const live = [...store.values()].filter((a) => a.directoryName === name).sort((a, b) => a.id - b.id);
+  const own = live.find((a) => !a.isExternal);
+  return own?.sessionId ?? readRememberedSessions()[name] ?? live[0]?.sessionId ?? null;
 }
 
 let moving = false;

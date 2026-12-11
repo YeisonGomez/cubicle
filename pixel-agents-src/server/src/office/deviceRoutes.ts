@@ -488,7 +488,10 @@ export function startDeviceServer(store: AgentStateStore, officePort: number, ar
     const name = directoryForDeviceId(id) ?? store.get(id)?.directoryName;
     if (!name) return null;
     const live = [...store.values()].filter((a) => a.directoryName === name);
-    return { name, sessionId: sessionIdFor(store, name), working: live.some((a) => tracker.get(a.id) !== 'idle') };
+    const sessionId = sessionIdFor(store, name);
+    // Solo cuenta el turno de ESA conversación: una bifurcación trabajando en la misma carpeta no la ocupa.
+    const mine = live.filter((a) => a.sessionId === sessionId);
+    return { name, sessionId, working: (mine.length ? mine : live).some((a) => tracker.get(a.id) !== 'idle') };
   };
   const send = (res: http.ServerResponse, code: number, data: unknown) => {
     res.writeHead(code, { 'Content-Type': 'application/json' });
